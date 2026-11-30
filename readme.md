@@ -29,6 +29,14 @@ python scripts/play_sonic.py --num_envs 1
 python scripts/play_supermimic.py --num_envs 1
 ```
 
+overlay every tracker on one reference (green), one translucent color per tracker, same origin;
+failure terminations off, so a fallen tracker stays down until the clip ends:
+
+```bash
+python scripts/play_all.py
+python scripts/play_all.py --trackers sonic,supermimic --viewer viser
+```
+
 use `--il_ordered` only when a custom clip follows Isaac Lab joint order:
 
 ```bash

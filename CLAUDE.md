@@ -23,6 +23,7 @@ python scripts/play_sonic.py  --num_envs 1 # frozen SONIC base on demo clip
 python scripts/play_sonic.py  --motion clip.npz --il_ordered   # IL-ordered dataset clip
 python scripts/port_sonic_checkpoint.py    # HF download -> pretrained/sonic/last_ported.pt
 python scripts/play_supermimic.py --num_envs 1  # frozen SuperMimic base on demo clip
+python scripts/play_all.py                 # every tracker overlaid on one reference (lockstep envs)
 python scripts/port_supermimic_checkpoint.py --actor <run>/actor.pt --world-model <run>/world_model.pt
 ruff check src                             # lint (E4/E7/E9/F/I/B)
 pytest                                     # tests (dev extra)
