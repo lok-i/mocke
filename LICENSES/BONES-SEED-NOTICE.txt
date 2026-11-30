@@ -1,0 +1,23 @@
+BONES-SEED notice for pretrained/supermimic/
+
+Training data includes Motion Data by Bones Studio (https://bones.studio/).
+Use of the underlying dataset is subject to the BONES Motion Capture Dataset
+License Agreement: https://bones.studio/info/seed-license
+
+Scope
+  The weights in pretrained/supermimic/ are trained models (Results, as the
+  agreement defines them) produced under that agreement with the SuperMimic
+  reference implementation. They contain no raw BONES-SEED data, and Mocke
+  does not redistribute the dataset.
+
+Conditions the agreement places on Results (summary; the agreement governs)
+  - The raw dataset must not be extracted, reverse-engineered, or re-obtained
+    from the weights.
+  - No use in environments that require fail-safe performance (for example
+    weapons systems, critical infrastructure or medical equipment), for
+    unlawful purposes, or for malicious surveillance, monitoring or tracking.
+  - The attribution above must accompany the weights.
+
+Access to the dataset itself requires accepting the agreement from Bones
+Studio. Its eligibility terms (academic users, qualifying startups) govern
+dataset access, not the use of these weights.

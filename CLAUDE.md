@@ -5,9 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 `mocke` is a **frozen-WBC tracking library** for mjlab G1 projects — shared plumbing, no dataset.
-It ships two frozen whole-body-controller (WBC) bases (`textop`, `sonic`) plus the joint/body
-remapping, motion-command, and observation machinery consumers need to drive them. It also
-registers two **play-only sandbox tasks** against mjlab's cached demo clip.
+It ships three frozen whole-body-controller (WBC) bases (`textop`, `sonic`, `supermimic`) plus the
+joint/body remapping, motion-command, and observation machinery consumers need to drive them. It
+also registers three **play-only sandbox tasks** against mjlab's cached demo clip.
 
 Consumers (e.g. `repose`, `vibe`) do **not** subclass mocke's envs — they import from
 `mocke.{textop,sonic}.profile` + `mocke.mdp` and assemble their own envs. Treat the profiles as a
@@ -22,6 +22,8 @@ python scripts/play_textop.py --num_envs 1 # frozen textop base on demo clip
 python scripts/play_sonic.py  --num_envs 1 # frozen SONIC base on demo clip
 python scripts/play_sonic.py  --motion clip.npz --il_ordered   # IL-ordered dataset clip
 python scripts/port_sonic_checkpoint.py    # HF download -> pretrained/sonic/last_ported.pt
+python scripts/play_supermimic.py --num_envs 1  # frozen SuperMimic base on demo clip
+python scripts/port_supermimic_checkpoint.py --actor <run>/actor.pt --world-model <run>/world_model.pt
 ruff check src                             # lint (E4/E7/E9/F/I/B)
 pytest                                     # tests (dev extra)
 
@@ -40,13 +42,13 @@ required at play time (models load through `ModularNormMLP`).
 
 ## Architecture
 
-Two frozen bases, same skeleton. Each `mocke/{textop,sonic}/` package has:
+Three frozen bases, same skeleton. Each `mocke/{textop,sonic,supermimic}/` package has:
 
 | file | role |
 |---|---|
 | `profile.py` | **the WBC contract** — `policy_obs_terms()` + `extra_obs_groups()` + `robot_cfg(base=None)` + `action_cfg()`. Layout/order matches the trained ckpt. |
 | `env_cfg.py` | pure tracking-env factory; starts from mjlab's `make_tracking_env_cfg()`, swaps in the profile, wires G1 via `g1_env`. |
-| `mdp/` | package-specific obs/action terms; `mdp/__init__.py` does `from mjlab.tasks.tracking.mdp import *` then adds mocke terms. |
+| `mdp/` | package-specific obs/action terms; `mdp/__init__.py` does `from mjlab.tasks.tracking.mdp import *` then adds mocke terms. `supermimic` has none: mjlab terms + SONIC's tokenizer term. |
 
 Shared pieces:
 
@@ -63,16 +65,17 @@ Shared pieces:
 - [src/mocke/__init__.py](src/mocke/__init__.py) — registers `Mocke-Tracking-{Textop,Sonic}-G1` at import (mjlab
   entry point `mjlab.tasks`). **Auto-skips when offline** (`default_motion_file()` returns `""`).
 
-### Key differences between the two bases
+### Key differences between the bases
 
-|  | textop | sonic |
-|---|---|---|
-| anchor body | `torso_link` | `pelvis` |
-| joint order to/from base | **IL** (action + obs remapped) | **MJ** (native, baked into ckpt) |
-| future window | 5 frames @ skip 1 | 10 frames @ skip 5 (in `tokenizer` obs group) |
-| proprio history | none | 10 (decoder) |
-| action | `JointPositionActionIL` (remaps MJ↔IL) | stock `JointPositionActionCfg`, per-joint `0.25*effort/stiffness` scale |
-| robot cfg | mjlab G1 as-is | G1 with SONIC hip_pitch actuator regrouping (7520_22) |
+|  | textop | sonic | supermimic |
+|---|---|---|---|
+| anchor body | `torso_link` | `pelvis` | `pelvis` |
+| joint order to/from base | **IL** (action + obs remapped) | **MJ** (native, baked into ckpt) | **MJ** (native) |
+| future window | 5 frames @ skip 1 | 10 frames @ skip 5 (in `tokenizer` obs group) | SONIC's `tokenizer` group (layout baked into ckpt) |
+| proprio history | none | 10 (decoder) | 10, SONIC's `policy` keys/order (layout baked); `joint_pos` biased |
+| action | `JointPositionActionIL` (remaps MJ↔IL) | stock `JointPositionActionCfg`, per-joint `0.25*effort/stiffness` scale | same rule as sonic |
+| robot cfg | mjlab G1 as-is | G1 with SONIC hip_pitch actuator regrouping (7520_22) | mjlab G1 as-is (stock 7520_14 hip_pitch) |
+| env deltas | — | — | no pushes, no EE termination (paper App. A) |
 
 ### `il_ordered` flag
 

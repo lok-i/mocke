@@ -1,8 +1,8 @@
 """Frozen-WBC tracking library + sandbox tasks (no object, no dataset).
 
-Registers Mocke-Tracking-{Textop,Sonic}-G1 against mjlab's cached demo clip
+Registers Mocke-Tracking-{Textop,Sonic,SuperMimic}-G1 against mjlab's cached demo clip
 (MJ-native npz -> il_ordered=False). Consumers compose their own envs from
-mocke.{textop,sonic}.profile and mocke.mdp; ported base checkpoints ship in
+mocke.{textop,sonic,supermimic}.profile and mocke.mdp; ported base checkpoints ship in
 <repo>/pretrained (see PRETRAINED_DIR).
 """
 
@@ -33,11 +33,13 @@ def _register() -> None:
     if not motion:
         return
     from mocke.sonic.env_cfg import sonic_tracking_env_cfg
+    from mocke.supermimic.env_cfg import supermimic_tracking_env_cfg
     from mocke.textop.env_cfg import textop_tracking_env_cfg
 
     for task_id, factory in (
         ("Mocke-Tracking-Textop-G1", textop_tracking_env_cfg),
         ("Mocke-Tracking-Sonic-G1", sonic_tracking_env_cfg),
+        ("Mocke-Tracking-SuperMimic-G1", supermimic_tracking_env_cfg),
     ):
         register_mjlab_task(
             task_id=task_id,
