@@ -29,7 +29,8 @@ python scripts/play_sonic.py --num_envs 1
 python scripts/play_supermimic.py --num_envs 1
 ```
 
-overlay every tracker on one reference (green), one translucent color per tracker, same origin;
+overlay every tracker on one reference (green), one translucent color per tracker, same origin,
+each tagged above its head (named in viser, color legend in native);
 failure terminations off, so a fallen tracker stays down until the clip ends:
 
 ```bash
