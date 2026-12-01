@@ -3,8 +3,7 @@
 Each tracker runs in its own single-world env (its exact mocke play env), and all of them step
 in lockstep from the same start at the same origin. The viewer renders the first env with its
 robot hidden. The green ghost is the shared reference, and each tracker is a translucent ghost
-in its own color, tagged by a colored marker above its head. Viser writes each name next to its
-marker. Native shows a color legend instead, since MuJoCo draws no text on scene-added geoms.
+in its own color, keyed by a name -> color legend under the viewer's status block.
 Failure terminations are off, so a fallen tracker stays down until the clip ends. Then every
 env resets together, which is also what the viewer's reset does.
 
@@ -73,7 +72,6 @@ TRACKERS: dict[str, Tracker] = {  # one row per tracker; the world count follows
         PRETRAINED_DIR / "supermimic/actor_ported.pt", (0.85, 0.2, 0.85, 0.5), "magenta"),
 }
 REFERENCE = ("reference", "green")  # mjlab's reference ghost
-_HEAD, _TAG_LIFT, _TAG_STEP = 0.3, 0.55, 0.14  # m above torso_link: head top, first tag, tag spacing
 
 
 def ghost_model(model: mujoco.MjModel, rgba) -> mujoco.MjModel:
@@ -86,50 +84,30 @@ def ghost_model(model: mujoco.MjModel, rgba) -> mujoco.MjModel:
 
 
 class TrackerGhosts:
-    """``manager_visualizers`` entry: every tracker as a translucent colored ghost, tagged by name."""
+    """``manager_visualizers`` entry: every tracker as a translucent ghost in its own color."""
 
     def __init__(self, names: list[str], envs: list[RslRlVecEnvWrapper]) -> None:
         host = envs[0].unwrapped
         robot = host.scene["robot"]
         self._free = robot.indexing.free_joint_q_adr.cpu().numpy()
         self._joints = robot.indexing.joint_q_adr.cpu().numpy()
-        self._torso = robot.body_names.index("torso_link")
         self._nq = host.sim.mj_model.nq
         self._ghosts = [
             (name, env.unwrapped.scene["robot"], ghost_model(host.sim.mj_model, TRACKERS[name].rgba))
             for name, env in zip(names, envs, strict=True)
         ]
-        self._cmd = host.command_manager.get_term("motion")
-        self._ref_torso = self._cmd.cfg.body_names.index("torso_link")
-        self._ref_rgba = tuple(self._cmd.cfg.viz.ghost_color)
-        self._labels: dict = {}  # viser text handles, created once and moved every frame
 
     def debug_vis(self, visualizer) -> None:
-        self._tag(visualizer, 0, REFERENCE[0], self._ref_rgba, self._cmd.body_pos_w[0, self._ref_torso])
-        for slot, (name, robot, model) in enumerate(self._ghosts, start=1):
+        for name, robot, model in self._ghosts:
             qpos = np.zeros(self._nq)
             qpos[self._free[0:3]] = robot.data.root_link_pos_w[0].cpu().numpy()
             qpos[self._free[3:7]] = robot.data.root_link_quat_w[0].cpu().numpy()
             qpos[self._joints] = robot.data.joint_pos[0].cpu().numpy()
             visualizer.add_ghost_mesh(qpos, model=model, alpha=TRACKERS[name].rgba[3], label=f"tracker_{name}")
-            self._tag(visualizer, slot, name, TRACKERS[name].rgba, robot.data.body_link_pos_w[0, self._torso])
-
-    def _tag(self, visualizer, slot: int, name: str, rgba, torso: torch.Tensor) -> None:
-        """Leader line from the head to a colored marker; tags stack by slot so overlapping ghosts stay readable."""
-        head = torso.cpu().numpy() + np.array([0.0, 0.0, _HEAD])
-        tag = head + np.array([0.0, 0.0, _TAG_LIFT - _HEAD + _TAG_STEP * slot])
-        solid = (*rgba[:3], 1.0)
-        visualizer.add_cylinder(head, tag, 0.004, solid)
-        visualizer.add_sphere(tag, 0.03, solid)
-        server = getattr(visualizer, "server", None)  # viser: write the name at the marker
-        if server is not None:
-            if name not in self._labels:
-                self._labels[name] = server.scene.add_label(f"/play_all/{name}", f"   {name}", anchor="center-left")
-            self._labels[name].position = tag
 
 
-class LegendViewer(NativeMujocoViewer):
-    """Native viewer + a color legend (top right): MuJoCo draws no text on scene-added geoms."""
+class LegendNative(NativeMujocoViewer):
+    """Native viewer + the legend as a second overlay block (top right)."""
 
     legend: tuple = ()
 
@@ -137,6 +115,16 @@ class LegendViewer(NativeMujocoViewer):
         status: list = []
         super()._set_status_overlay(SimpleNamespace(set_texts=status.append))  # capture mjlab's status block
         viewer.set_texts([*status, self.legend])
+
+
+class LegendViser(ViserPlayViewer):
+    """Viser viewer + the legend appended to the status block (Info panel)."""
+
+    legend: str = ""
+
+    def _update_status_display(self) -> None:
+        super()._update_status_display()
+        self._status_html.content += self.legend
 
 
 class Lockstep:
@@ -226,15 +214,19 @@ def main():
     else:
         resolved = args.viewer
 
+    rows = [(*REFERENCE, env.unwrapped.command_manager.get_term("motion").cfg.viz.ghost_color),
+            *((n, TRACKERS[n].color, TRACKERS[n].rgba) for n in names)]  # (name, color word, rgba)
     if resolved == "native":
-        rows = [REFERENCE, *((n, TRACKERS[n].color) for n in names)]
-        LegendViewer.legend = (
+        LegendNative.legend = (
             mujoco.mjtFontScale.mjFONTSCALE_150.value, mujoco.mjtGridPos.mjGRID_TOPRIGHT.value,
-            "\n".join(n for n, _ in rows), "\n".join(c for _, c in rows),
+            "\n".join(r[0] for r in rows), "\n".join(r[1] for r in rows),
         )
-        LegendViewer(env, lambda obs: None).run()
+        LegendNative(env, lambda obs: None).run()
     else:
-        ViserPlayViewer(env, lambda obs: None).run()
+        LegendViser.legend = '<div style="font-size: 0.85em; padding: 0 1em 0.5em 1em;">' + "".join(
+            f'<span style="color: rgb({r * 255:.0f},{g * 255:.0f},{b * 255:.0f});">&#9632;</span> {n}<br/>'
+            for n, _, (r, g, b, _a) in rows) + "</div>"
+        LegendViser(env, lambda obs: None).run()
     env.close()
 
 
