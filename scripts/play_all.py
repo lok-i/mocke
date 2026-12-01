@@ -1,9 +1,11 @@
 """Play every frozen mocke tracker on one reference clip, overlaid in one viewer.
 
-Each tracker runs in its own single-world env (its exact mocke play env), and all of them step
+Each tracker runs in its own single-world env (its mocke play env), and all of them step
 in lockstep from the same start at the same origin. The viewer renders the first env with its
 robot hidden. The green ghost is the shared reference, and each tracker is a translucent ghost
 in its own color, keyed by a name -> color legend under the viewer's status block.
+All trackers run the same nominal robot: startup domain randomization (foot friction, torso CoM,
+encoder bias) is off, so a flip lands or falls on the tracker, not on a per-env physics draw.
 Failure terminations are off, so a fallen tracker stays down until the clip ends. Then every
 env resets together, which is also what the viewer's reset does.
 
@@ -176,6 +178,7 @@ def build(names: list[str], motion: str, il_ordered: bool, device: str) -> Locks
         cfg = tracker.env_cfg(motion_file=motion, play=True, il_ordered=il_ordered)
         cfg.scene.num_envs = 1  # one world each, so every origin is (0, 0, 0)
         cfg.terminations = {k: t for k, t in cfg.terminations.items() if t.time_out}  # no failure resets
+        cfg.events = {k: e for k, e in cfg.events.items() if e.mode != "startup"}  # nominal physics, one robot
         env = RslRlVecEnvWrapper(ManagerBasedRlEnv(cfg=cfg, device=device), clip_actions=None)
         policies.append(tracker.policy(env.get_observations(), str(tracker.checkpoint)).to(device).eval())
         envs.append(env)
