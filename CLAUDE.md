@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `mocke` is a **frozen-WBC tracking library** for mjlab G1 projects — shared plumbing, no dataset.
 It ships three frozen whole-body-controller (WBC) bases (`textop`, `sonic`, `supermimic`) plus the
 joint/body remapping, motion-command, and observation machinery consumers need to drive them. It
-also registers three **play-only sandbox tasks** against mjlab's cached demo clip.
+also registers three **play-only sandbox tasks** against mjlab's demo clip, when it is already cached.
 
 Consumers (e.g. `repose`, `vibe`) do **not** subclass mocke's envs — they import from
 `mocke.{textop,sonic}.profile` + `mocke.mdp` and assemble their own envs. Treat the profiles as a
@@ -64,8 +64,9 @@ Shared pieces:
   so tracking obs terms are **duck-typed** across both commands.
 - [src/mocke/g1_env.py](src/mocke/g1_env.py) — shared G1 wiring (`wire_g1`) + `play_overrides` (infinite episode,
   no noise/push, deterministic clip start).
-- [src/mocke/__init__.py](src/mocke/__init__.py) — registers `Mocke-Tracking-{Textop,Sonic}-G1` at import (mjlab
-  entry point `mjlab.tasks`). **Auto-skips when offline** (`default_motion_file()` returns `""`).
+- [src/mocke/__init__.py](src/mocke/__init__.py) — registers `Mocke-Tracking-{Textop,Sonic,SuperMimic}-G1` at import (mjlab
+  entry point `mjlab.tasks`) **only if the demo clip is already cached**: an import never touches the
+  network. Play scripts fetch it via `default_motion_file()` (bounded timeout, `""` on failure).
 
 ### Key differences between the bases
 

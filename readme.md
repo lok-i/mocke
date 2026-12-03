@@ -21,7 +21,7 @@ bash scripts/setup/install.sh
 
 ## play
 
-run any frozen controller on the cached `mjlab` demo clip:
+run any frozen controller on `mjlab`'s demo clip (fetched once; if unreachable, pass `--motion <clip.npz>`):
 
 ```bash
 python scripts/play_textop.py --num_envs 1
@@ -103,7 +103,8 @@ to choose their directory. With `--viewer native`, results print at
 
 ## tasks
 
-importing `mocke` registers three play-only tasks when the demo clip is available:
+importing `mocke` registers three play-only tasks when the demo clip is already cached (a play script
+fetches it on first use; importing never touches the network):
 
 - `Mocke-Tracking-Textop-G1`
 - `Mocke-Tracking-Sonic-G1`
