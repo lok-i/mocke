@@ -48,7 +48,7 @@ dev = ["pytest>=8.0", "ruff>=0.4"]
 # while the fork reports 5.4.1, so pip co-resolution is impossible. Install it as a
 # second, unresolved step (see readme) — same scheme vibe's sync uses.
 [tool.mocke]
-rsl_rl = "rsl-rl-lib @ git+ssh://git@github.com/lok-i/rsl_rl.git@215b6f4ceda569d2ca39df64dd679b9af15375cb"
+rsl_rl = "rsl-rl-lib @ git+ssh://git@github.com/lok-i/rsl_rl.git@b1a6ecefc4b3887b07b8f9b9ebb0ff7044f0d6f0"
 
 [tool.ruff]
 src = ["src"]

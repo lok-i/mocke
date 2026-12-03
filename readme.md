@@ -21,11 +21,19 @@ bash scripts/setup/install.sh
 
 ## play
 
-run either frozen controller on the cached `mjlab` demo clip:
+run any frozen controller on `mjlab`'s demo clip (fetched once; if unreachable, pass `--motion <clip.npz>`):
 
 ```bash
 python scripts/play_textop.py --num_envs 1
 python scripts/play_sonic.py --num_envs 1
+python scripts/play_supermimic.py --num_envs 1
+```
+
+overlay every tracker as a colored ghost on one reference, without DR, to compare them:
+
+```bash
+python scripts/play_all.py
+python scripts/play_all.py --trackers sonic,supermimic --viewer viser
 ```
 
 use `--il_ordered` only when a custom clip follows Isaac Lab joint order:
@@ -39,7 +47,8 @@ python scripts/play_sonic.py --motion path/to/motion.npz --il_ordered
 - `mocke.mdp` — joint maps, motion loading, and future-motion commands
 - `mocke.textop.profile` — TextOp observation, robot, and action contract
 - `mocke.sonic.profile` — SONIC observation, robot, and action contract
-- `mocke.{textop,sonic}.env_cfg` — flat-ground tracking environment factories
+- `mocke.supermimic.profile` — SuperMimic observation, robot, and action contract (reuses SONIC's stream layouts)
+- `mocke.{textop,sonic,supermimic}.env_cfg` — flat-ground tracking environment factories
 
 observation order, action order, and future-window shape must match the
 checkpoint.
@@ -53,7 +62,13 @@ python scripts/port_sonic_checkpoint.py
 python scripts/port_sonic_checkpoint.py --smpl
 ```
 
-ported TextOp and SONIC checkpoints live in `pretrained/` and retain their
+port a SuperMimic proprio actor (history 10) onto the same `tokenizer` / `policy` streams:
+
+```bash
+python scripts/port_supermimic_checkpoint.py --actor <run>/actor.pt --world-model <run>/world_model.pt
+```
+
+ported TextOp, SONIC and SuperMimic checkpoints live in `pretrained/` and retain their
 upstream licenses; see
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
@@ -76,10 +91,12 @@ to choose their directory. With `--viewer native`, results print at
 
 ## tasks
 
-importing `mocke` registers two play-only tasks when the demo clip is available:
+importing `mocke` registers three play-only tasks when the demo clip is already cached (a play script
+fetches it on first use; importing never touches the network):
 
 - `Mocke-Tracking-Textop-G1`
 - `Mocke-Tracking-Sonic-G1`
+- `Mocke-Tracking-SuperMimic-G1`
 
 ```bash
 python -c "import mocke; from mjlab.tasks.registry import list_tasks; print('\n'.join(list_tasks()))"
@@ -89,6 +106,7 @@ python -c "import mocke; from mjlab.tasks.registry import list_tasks; print('\n'
 
 - `textop` — TextOpTracker with Isaac Lab-ordered observations and actions
 - `sonic` — SONIC with MuJoCo-ordered observations and actions
+- `supermimic` — SuperMimic proprio actor with MuJoCo-ordered observations and actions, stock G1 actuators
 
 datasets and task-specific robot logic are outside this package.
 
@@ -97,6 +115,7 @@ datasets and task-specific robot logic are outside this package.
 `mocke` builds on
 [SONIC](https://github.com/NVlabs/GR00T-WholeBodyControl),
 [TextOp](https://github.com/TeleHuman/TextOp),
+[SuperMimic](https://supermimic.github.io),
 [mjlab](https://github.com/mujocolab/mjlab), and
 [RSL-RL](https://github.com/leggedrobotics/rsl_rl). Please cite the relevant
 research when using a corresponding recipe or checkpoint.
@@ -111,6 +130,12 @@ implementations and bundled model artifacts retain their upstream terms:
 | SONIC-compatible implementation | [GR00T Whole-Body Control](https://github.com/NVlabs/GR00T-WholeBodyControl) | Apache-2.0 |
 | SONIC checkpoints and derivatives | [GEAR-SONIC](https://github.com/NVlabs/GR00T-WholeBodyControl) | NVIDIA Open Model License |
 | TextOp-compatible implementation and checkpoints | [TextOp](https://github.com/TeleHuman/TextOp) | MIT |
+| SuperMimic-compatible implementation | [SuperMimic](https://github.com/HybridRobotics/supermimic) | Apache-2.0 |
+| SuperMimic checkpoint | trained with the SuperMimic reference implementation on BONES-SEED | [BONES-SEED agreement](https://bones.studio/info/seed-license) conditions on trained models |
+
+SuperMimic weights: training data includes Motion Data by
+[Bones Studio](https://bones.studio/). Use of the underlying dataset is subject
+to the BONES Motion Capture Dataset License Agreement.
 
 The complete scope, attribution, and redistributed license texts are in
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`LICENSES/`](LICENSES/).

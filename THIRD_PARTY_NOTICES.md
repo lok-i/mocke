@@ -29,6 +29,30 @@ They retain the TextOp Team's MIT terms in `LICENSES/TextOp-MIT.txt`.
 
 Source: [TeleHuman/TextOp](https://github.com/TeleHuman/TextOp).
 
+## SuperMimic
+
+The SuperMimic-compatible profile and environment under `src/mocke/supermimic/`
+and `scripts/port_supermimic_checkpoint.py` implement SuperMimic's actor
+interfaces (observation layouts, network shape, training-environment deltas).
+They are subject to Apache-2.0 in addition to Mocke's license. See
+`LICENSES/Apache-2.0.txt`.
+
+Source: [HybridRobotics/supermimic](https://github.com/HybridRobotics/supermimic)
+(Copyright 2026 The SuperMimic Authors).
+
+Files under `pretrained/supermimic/` are weights trained with the SuperMimic
+reference implementation on the BONES-SEED motion dataset, ported to the
+mjlab layout. Required attribution:
+
+> Training data includes Motion Data by Bones Studio (https://bones.studio/).
+> Use of the underlying dataset is subject to the BONES Motion Capture Dataset
+> License Agreement.
+
+The agreement's conditions on trained models (no recovery of the raw data, no
+high-risk or malicious use) apply to these weights. See
+`LICENSES/BONES-SEED-NOTICE.txt` and the agreement at
+<https://bones.studio/info/seed-license>.
+
 ## Runtime dependencies
 
 Mocke imports but does not vendor `mjlab`, RSL-RL, MuJoCo, PyTorch, NumPy, and
