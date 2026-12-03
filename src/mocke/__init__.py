@@ -23,7 +23,9 @@ def default_motion_file(download: bool = True, timeout_s: float = 15.0) -> str:
     """mjlab's demo clip: the sha-verified cache, else (``download``) a bounded fetch; "" if unavailable.
 
     mjlab's own downloader has no timeout, and a stalled connect hangs forever, so the fetch is
-    done here with one. Play scripts pass ``--motion`` when the clip is unreachable.
+    done here with one (stdlib only). The bytes are hash-checked before they land, and land by
+    atomic rename, so a concurrent reader never sees a partial file. Play scripts pass
+    ``--motion`` when the clip is unreachable.
     """
     try:
         from mjlab.scripts.gcs import ASSETS, verify_file_hash
@@ -35,20 +37,26 @@ def default_motion_file(download: bool = True, timeout_s: float = 15.0) -> str:
         return str(path)
     if not download:
         return ""
-    try:
-        import requests
+    import hashlib
+    import os
+    import tempfile
+    import urllib.request
 
-        response = requests.get(asset["url"], timeout=timeout_s)
-        response.raise_for_status()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(response.content)
+    try:
+        with urllib.request.urlopen(asset["url"], timeout=timeout_s) as response:
+            data = response.read()
     except Exception as e:  # offline, moved upstream (404), or stalled: fall through to ""
         print(f"[mocke] demo clip unavailable ({type(e).__name__}): pass --motion <clip.npz>")
         return ""
-    if verify_file_hash(path, asset["sha256"]):
-        return str(path)
-    path.unlink(missing_ok=True)
-    return ""
+    if hashlib.sha256(data).hexdigest() != asset["sha256"]:
+        print("[mocke] demo clip failed its hash check: pass --motion <clip.npz>")
+        return ""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".part")
+    with os.fdopen(fd, "wb") as f:
+        f.write(data)
+    os.replace(tmp, path)
+    return str(path)
 
 
 def _register() -> None:
