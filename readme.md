@@ -29,10 +29,7 @@ python scripts/play_sonic.py --num_envs 1
 python scripts/play_supermimic.py --num_envs 1
 ```
 
-overlay every tracker on one reference (green), one translucent color per tracker, same origin,
-name -> color legend next to the status block (viser: Info panel, native: top right);
-nominal physics (no startup DR), so every tracker drives the same robot;
-failure terminations off, so a fallen tracker stays down until the clip ends:
+overlay every tracker as a colored ghost on one reference, without DR, to compare them:
 
 ```bash
 python scripts/play_all.py
@@ -43,15 +40,6 @@ use `--il_ordered` only when a custom clip follows Isaac Lab joint order:
 
 ```bash
 python scripts/play_sonic.py --motion path/to/motion.npz --il_ordered
-```
-
-convert [BONES-SEED](https://huggingface.co/datasets/bones-studio/seed) G1 CSVs (MuJoCo joint order,
-so no `--il_ordered`) to `motion.npz`; local only, resumable, batched FK:
-
-```bash
-python scripts/bones_csv_to_npz.py data/boneseed_subset                   # npz beside each CSV
-python scripts/bones_csv_to_npz.py bones-seed/g1/csv --out data/bones_g1  # whole dataset, mirrored tree
-python scripts/play_supermimic.py --motion data/boneseed_subset/flip_360/flip_360_001__A304.npz
 ```
 
 ## library surface

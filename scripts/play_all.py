@@ -1,13 +1,6 @@
-"""Play every frozen mocke tracker on one reference clip, overlaid in one viewer.
+"""Play every frozen mocke tracker as a colored ghost on one reference clip, lockstep, no DR.
 
-Each tracker runs in its own single-world env (its mocke play env), and all of them step
-in lockstep from the same start at the same origin. The viewer renders the first env with its
-robot hidden. The green ghost is the shared reference, and each tracker is a translucent ghost
-in its own color, keyed by a name -> color legend under the viewer's status block.
-All trackers run the same nominal robot: startup domain randomization (foot friction, torso CoM,
-encoder bias) is off, so a flip lands or falls on the tracker, not on a per-env physics draw.
-Failure terminations are off, so a fallen tracker stays down until the clip ends. Then every
-env resets together, which is also what the viewer's reset does.
+Each tracker runs its own nominal single-world env; failure terminations are off, so a fall stays visible.
 
 Usage:
     python scripts/play_all.py
